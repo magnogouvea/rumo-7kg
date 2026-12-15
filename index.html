@@ -1,0 +1,36 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Rumo aos -7 kg</title>
+<meta name="theme-color" content="#111214">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black">
+<meta name="apple-mobile-web-app-title" content="Rumo -7kg">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<link rel="icon" type="image/png" href="icons/icon-192.png">
+<link rel="stylesheet" href="styles.css">
+</head>
+<body>
+<main id="app"><div class="vazio">Carregando…</div></main>
+
+<div id="timer">
+  <div><div style="font-size:13px;font-weight:700">DESCANSO</div><div class="t" id="tempo">0:00</div></div>
+  <button onclick="somarTimer(15)">+15 s</button>
+  <button onclick="pararTimer()">Pular</button>
+</div>
+<div id="toast"></div>
+
+<nav>
+  <button data-aba="treino" class="ativo" onclick="trocarAba('treino')"><span class="ic">🏋️</span>Treino</button>
+  <button data-aba="cardapio" onclick="trocarAba('cardapio')"><span class="ic">🍽️</span>Cardápio</button>
+  <button data-aba="peso" onclick="trocarAba('peso')"><span class="ic">⚖️</span>Peso</button>
+  <button data-aba="ajustes" onclick="trocarAba('ajustes')"><span class="ic">⚙️</span>Ajustes</button>
+</nav>
+
+<script src="app.js"></script>
+</body>
+</html>

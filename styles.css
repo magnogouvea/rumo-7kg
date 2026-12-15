@@ -1,0 +1,70 @@
+  :root {
+    --bg: #111214; --card: #1d1f23; --card2: #26292e; --linha: #33363c;
+    --txt: #f2f3f5; --sub: #a3a7ae; --verde: #34c759; --verde-esc: #1f7a37;
+    --laranja: #ff9f0a; --vermelho: #ff453a;
+  }
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  html, body { margin: 0; background: var(--bg); color: var(--txt);
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; font-size: 18px; }
+  main { padding: 12px 14px 170px; max-width: 640px; margin: 0 auto; }
+  h1 { font-size: 24px; margin: 6px 0 2px; }
+  h2 { font-size: 20px; margin: 22px 0 10px; }
+  .sub { color: var(--sub); font-size: 15px; }
+  .topo { display: flex; align-items: center; gap: 8px; position: sticky; top: 0; z-index: 5;
+    background: var(--bg); padding: 10px 0; }
+  .topo .data { flex: 1; text-align: center; font-weight: 700; font-size: 19px; }
+  button { font: inherit; color: inherit; border: 0; border-radius: 12px; cursor: pointer; }
+  .btn-nav { background: var(--card); width: 46px; height: 46px; font-size: 22px; }
+  .btn-hoje { background: var(--card); padding: 0 14px; height: 46px; font-size: 15px; }
+  .badge { display: inline-block; font-size: 13px; padding: 3px 9px; border-radius: 99px;
+    background: var(--card2); color: var(--sub); margin-top: 4px; }
+  .barra { height: 10px; background: var(--card2); border-radius: 99px; overflow: hidden; margin: 12px 0 4px; }
+  .barra > div { height: 100%; background: var(--verde); width: 0; transition: width .3s; }
+  .card { background: var(--card); border-radius: 16px; padding: 14px; margin-bottom: 12px; }
+  .card.ok { outline: 2px solid var(--verde-esc); }
+  .nome { font-size: 19px; font-weight: 700; }
+  .meta { color: var(--sub); font-size: 15px; margin-top: 3px; }
+  .obs { color: var(--laranja); font-size: 15px; margin-top: 6px; }
+  .ult { color: var(--sub); font-size: 14px; margin-top: 4px; }
+  .serie { display: flex; align-items: center; gap: 8px; margin-top: 10px; }
+  .serie .n { width: 64px; color: var(--sub); font-size: 15px; }
+  .serie input { width: 0; flex: 1; min-width: 0; height: 48px; border-radius: 10px; border: 1px solid var(--linha);
+    background: var(--card2); color: var(--txt); font-size: 19px; text-align: center; }
+  .serie .un { color: var(--sub); font-size: 14px; }
+  .check { width: 56px; height: 48px; background: var(--card2); font-size: 22px; flex: none; }
+  .check.on { background: var(--verde); color: #000; }
+  .item { display: flex; align-items: center; gap: 12px; padding: 10px 0; border-top: 1px solid var(--linha); }
+  .item:first-of-type { border-top: 0; }
+  .item .txt { flex: 1; }
+  details summary { list-style: none; cursor: pointer; display: flex; justify-content: space-between; align-items: center; }
+  details summary::-webkit-details-marker { display: none; }
+  .refeicao .hora { color: var(--verde); font-weight: 700; font-size: 16px; }
+  .refeicao .tit { font-size: 19px; font-weight: 700; margin: 2px 0 6px; }
+  .refeicao .desc { font-size: 17px; line-height: 1.45; }
+  .grade { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+  .grade .card { margin: 0; }
+  .grade .v { font-size: 24px; font-weight: 800; margin-top: 4px; }
+  .grade .r { color: var(--sub); font-size: 14px; }
+  label { display: block; color: var(--sub); font-size: 15px; margin: 10px 0 6px; }
+  .campo { width: 100%; height: 54px; border-radius: 12px; border: 1px solid var(--linha); background: var(--card2);
+    color: var(--txt); font-size: 22px; padding: 0 14px; }
+  .btn-prim { width: 100%; height: 54px; background: var(--verde); color: #000; font-weight: 800; margin-top: 14px; }
+  .vazio { text-align: center; color: var(--sub); padding: 30px 10px; }
+  nav { position: fixed; left: 0; right: 0; bottom: 0; background: #17181b; border-top: 1px solid var(--linha);
+    display: flex; padding-bottom: env(safe-area-inset-bottom); z-index: 10; }
+  nav button { flex: 1; background: none; padding: 12px 0 14px; color: var(--sub); font-size: 15px; border-radius: 0; }
+  nav button .ic { display: block; font-size: 24px; }
+  nav button.ativo { color: var(--verde); }
+  #timer { position: fixed; left: 10px; right: 10px; bottom: calc(76px + env(safe-area-inset-bottom)); z-index: 11;
+    background: var(--verde); color: #000; border-radius: 16px; padding: 12px 14px; display: none;
+    align-items: center; gap: 10px; box-shadow: 0 6px 24px rgba(0,0,0,.5); }
+  #timer.fim { background: var(--laranja); }
+  #timer .t { flex: 1; font-size: 26px; font-weight: 800; }
+  #timer button { background: rgba(0,0,0,.15); padding: 10px 12px; font-size: 16px; font-weight: 700; }
+  #toast { position: fixed; top: 12px; left: 50%; transform: translateX(-50%); background: var(--vermelho);
+    color: #fff; padding: 10px 16px; border-radius: 12px; display: none; z-index: 20; font-size: 15px; max-width: 90%; }
+  .carregando { opacity: .5; pointer-events: none; }
+  svg text { fill: var(--sub); font-size: 12px; }
+  .config p { color: var(--sub); font-size: 15px; line-height: 1.5; }
+  .btn-sec { width: 100%; height: 50px; background: var(--card2); margin-top: 10px; }
+  .ok-msg { color: var(--verde); margin-top: 10px; font-size: 15px; }
