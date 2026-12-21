@@ -40,7 +40,8 @@
   details summary::-webkit-details-marker { display: none; }
   .refeicao .hora { color: var(--verde); font-weight: 700; font-size: 16px; }
   .refeicao .tit { font-size: 19px; font-weight: 700; margin: 2px 0 6px; }
-  .refeicao .desc { font-size: 17px; line-height: 1.45; }
+  .refeicao .desc { font-size: 17px; line-height: 1.45; white-space: pre-line; }
+  .refeicao .hora:empty { display: none; }
   .grade { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
   .grade .card { margin: 0; }
   .grade .v { font-size: 24px; font-weight: 800; margin-top: 4px; }
