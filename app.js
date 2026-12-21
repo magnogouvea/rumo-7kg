@@ -5,6 +5,12 @@ const st = { aba: 'treino', iso: hojeLocal(), dia: null, peso: null, feitos: {} 
 function lerCfg(k) { try { return localStorage.getItem(k) || ''; } catch (e) { return ''; } }
 function gravarCfg(k, v) { try { localStorage.setItem(k, v); } catch (e) {} }
 const cfg = { api: lerCfg('rumo_api'), token: lerCfg('rumo_token') };
+// textos que mudam de pessoa para pessoa (aba App_Config da planilha)
+let conf = {};
+async function carregarConfig() {
+  try { conf = (await chamar('getConfig')) || {}; } catch (e) { conf = {}; }
+  if (conf.Titulo) document.title = conf.Titulo;
+}
 
 /* ---------- utilitários ---------- */
 async function chamar(action, payload) {
@@ -85,7 +91,8 @@ function renderTreino() {
 
   let h = topoData();
   h += `<h1>${esc(d.treino)}</h1>
-        <span class="badge">${d.fase === 'Dezembro' ? 'Fase dezembro' : 'Fase atual'}</span>`;
+        <span class="badge">${d.fase === 'Dezembro' ? 'Fase dezembro' : 'Fase atual'}</span>
+        ${conf.DicaTreino ? `<div class="sub" style="margin-top:8px">${esc(conf.DicaTreino)}</div>` : ''}`;
   if (total) h += `<div class="barra"><div style="width:${Math.round(feitas / total * 100)}%"></div></div>
         <div class="sub">${feitas} de ${total} séries feitas</div>`;
 
@@ -203,7 +210,7 @@ function apitar() {
 
 /* ---------- aba Cardápio ---------- */
 function renderCardapio() {
-  let h = topoData() + `<h1>Cardápio</h1><div class="sub">Meta: ~2.400–2.500 kcal e 160 g de proteína</div><div style="height:12px"></div>`;
+  let h = topoData() + `<h1>Cardápio</h1><div class="sub">${esc(conf.MetaCardapio || 'Meta: ~2.400–2.500 kcal e 160 g de proteína')}</div><div style="height:12px"></div>`;
   st.dia.cardapio.forEach(c => {
     h += `<div class="card refeicao"><div class="hora">${esc(c.Horario)}</div>
           <div class="tit">${esc(c.Refeicao)}</div><div class="desc">${esc(c.Descricao)}</div></div>`;
@@ -224,9 +231,9 @@ function renderPeso() {
   const cards = [
     ['Peso atual', r['Peso atual (kg)'], 'kg'], ['Meta', r['Meta (kg)'], 'kg'],
     ['Já perdeu', r['Total perdido (kg)'], 'kg'], ['Falta', r['Falta para a meta (kg)'], 'kg'],
-    ['Média/semana', r['Média por semana (kg)'], 'kg'], ['Ritmo', r['Ritmo (meta: 0,5 a 0,7 kg/semana)'], '']
+    ['Média/semana', r['Média por semana (kg)'], 'kg'], ['Ritmo', valorPor(p.resumo, 'Ritmo'), '']
   ];
-  let h = `<h1 style="margin-top:14px">Peso</h1><div class="sub">Pese-se toda segunda, em jejum.</div>
+  let h = `<h1 style="margin-top:14px">${esc(conf.Titulo || 'Peso')}</h1><div class="sub">Pese-se toda segunda, em jejum.</div>
     <div class="grade" style="margin-top:14px">${cards.map(c => `<div class="card"><div class="r">${c[0]}</div>
       <div class="v" style="${c[0] === 'Ritmo' ? 'font-size:18px' : ''}">${esc(c[1] || '—')}${c[1] && c[2] ? ' <span class="r">' + c[2] + '</span>' : ''}</div></div>`).join('')}</div>
     <h2>Evolução</h2><div class="card">${grafico(p.semanas, r['Meta (kg)'])}</div>
@@ -237,6 +244,11 @@ function renderPeso() {
       <button class="btn-prim" onclick="salvarPeso()">Salvar na semana de ${br(segundaDe(hojeLocal()))}</button>
     </div>`;
   document.getElementById('app').innerHTML = h;
+}
+
+function valorPor(resumo, prefixo) {
+  const x = resumo.find(i => String(i.rotulo).startsWith(prefixo));
+  return x ? x.valor : '';
 }
 
 function segundaDe(iso) {
@@ -297,6 +309,7 @@ async function salvarAjustes() {
   msg.className = ''; msg.textContent = 'Testando…';
   try {
     await chamar('getPeso');
+    await carregarConfig();
     msg.className = 'ok-msg'; msg.textContent = 'Conectado! ✓';
     st.dia = null;
     setTimeout(() => trocarAba('treino'), 800);
@@ -304,4 +317,4 @@ async function salvarAjustes() {
 }
 
 if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {});
-if (cfg.api && cfg.token) carregarDia(); else trocarAba('ajustes');
+if (cfg.api && cfg.token) carregarConfig().then(carregarDia); else trocarAba('ajustes');

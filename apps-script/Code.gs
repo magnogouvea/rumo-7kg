@@ -4,6 +4,8 @@
  * O app (GitHub Pages) chama esta API com POST (corpo em texto JSON).
  * Toda chamada precisa da chave guardada em:
  *   Configurações do projeto → Propriedades do script → TOKEN
+ * Para usar com outra planilha (ex.: outra pessoa), crie também a propriedade
+ *   PLANILHA_ID com o ID da planilha dela.
  * A chave NUNCA vai para o repositório.
  *
  * Abas usadas na planilha:
@@ -13,8 +15,9 @@
  *   Acompanhamento-> peso semanal (A: Semana, B: Data, C: Peso, D: Cintura; resumo em I2:J8)
  */
 
-const PLANILHA_ID = '1-ko6ih-iAZoI_7sZbAwsQ8JyMqdgkqHfHnjpRWdH3Bw';
-const INICIO_DEZEMBRO = '2026-12-07'; // a partir desta data usa a fase "Dezembro"
+// A planilha pode vir da propriedade PLANILHA_ID (uma API por pessoa); se não houver, usa esta.
+const PLANILHA_PADRAO = '1-ko6ih-iAZoI_7sZbAwsQ8JyMqdgkqHfHnjpRWdH3Bw';
+const INICIO_DEZEMBRO = '2026-12-07'; // a partir desta data usa a fase "Dezembro", se a planilha tiver essa fase
 
 /* ---------- entrada da API ---------- */
 
@@ -31,6 +34,7 @@ function doPost(e) {
 
     let data;
     switch (req.action) {
+      case 'getConfig':     data = getConfig_(); break;
       case 'getDia':        data = getDia_(req.iso); break;
       case 'salvarSerie':   data = salvarSerie_(req.serie); break;
       case 'getPeso':       data = getPeso_(); break;
@@ -50,7 +54,11 @@ function json_(obj) {
 /* ---------- utilitários ---------- */
 
 let SS_ = null, TZ_ = null;
-function ss_() { return SS_ || (SS_ = SpreadsheetApp.openById(PLANILHA_ID)); }
+function ss_() {
+  if (SS_) return SS_;
+  const id = PropertiesService.getScriptProperties().getProperty('PLANILHA_ID') || PLANILHA_PADRAO;
+  return (SS_ = SpreadsheetApp.openById(id));
+}
 function tz_() { return TZ_ || (TZ_ = ss_().getSpreadsheetTimeZone()); }
 function hojeISO_() { return Utilities.formatDate(new Date(), tz_(), 'yyyy-MM-dd'); }
 function dataDeISO_(iso) { const [y, m, d] = iso.split('-').map(Number); return new Date(y, m - 1, d, 12); }
@@ -75,11 +83,11 @@ function linhas_(aba) {
 function getDia_(iso) {
   iso = validaISO_(iso);
   const dia = diaSemana_(iso);
-  const fase = iso >= INICIO_DEZEMBRO ? 'Dezembro' : 'Atual';
-
   const todos = linhas_('App_Treinos').map(t => Object.assign({}, t, {
     Ordem: Number(t.Ordem) || 0, Series: Number(t.Series) || 1, Descanso: Number(t.Descanso) || 0
   }));
+  const temDezembro = todos.some(t => t.Fase === 'Dezembro');
+  const fase = temDezembro && iso >= INICIO_DEZEMBRO ? 'Dezembro' : 'Atual';
   const porOrdem = (a, b) => a.Ordem - b.Ordem;
   const exercicios = todos.filter(t => t.Fase === fase && Number(t.Dia) === dia).sort(porOrdem);
   const mobilidade = todos.filter(t => t.Fase === 'Mobilidade').sort(porOrdem);
@@ -103,6 +111,15 @@ function getDia_(iso) {
     treino: exercicios.length ? exercicios[0].Treino : 'Descanso',
     exercicios, mobilidade, cardapio, feitos, ultima
   };
+}
+
+/** Textos da aba App_Config (Chave | Valor). Sem a aba, volta vazio. */
+function getConfig_() {
+  const sh = ss_().getSheetByName('App_Config');
+  if (!sh) return {};
+  const conf = {};
+  sh.getDataRange().getDisplayValues().slice(1).forEach(r => { if (r[0]) conf[r[0]] = r[1]; });
+  return conf;
 }
 
 /** r = { iso, treino, exercicio, serie, carga, reps, feito } */
