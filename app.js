@@ -108,10 +108,18 @@ function renderTreino() {
   document.getElementById('app').innerHTML = h;
 }
 
+// Link do vídeo: usa a coluna "Video" da planilha, se houver; senão abre a busca no YouTube.
+function linkVideo(e) {
+  const nome = String(e.Exercicio).replace(/^Diástase \d+:\s*/, '').replace(/^Cardio:\s*/, '');
+  const url = /^https?:\/\//.test(e.Video || '') ? e.Video
+    : 'https://www.youtube.com/results?search_query=' + encodeURIComponent('como fazer ' + nome + ' execução correta');
+  return `<a class="video" href="${esc(url)}" target="_blank" rel="noopener">▶ Ver como faz</a>`;
+}
+
 function itemSimples(m, treino) {
   const on = !!st.feitos[chave(m.Exercicio, 1)];
   return `<div class="item">
-      <div class="txt"><div>${esc(m.Exercicio)}</div><div class="meta">${esc(m.Reps)}</div></div>
+      <div class="txt"><div>${esc(m.Exercicio)}</div><div class="meta">${esc(m.Reps)}</div>${linkVideo(m)}</div>
       <button class="check ${on ? 'on' : ''}" onclick='marcar(${JSON.stringify(m.Exercicio)}, 1, ${JSON.stringify(treino)}, 0, false, this)'>✓</button>
     </div>`;
 }
@@ -137,6 +145,7 @@ function cardExercicio(e, idx) {
     <div class="nome">${esc(e.Exercicio)}</div>
     <div class="meta">${e.Series} × ${esc(e.Reps)}${e.Descanso ? ' · descanso ' + fmtSeg(e.Descanso) : ''}</div>
     ${e.Obs ? `<div class="obs">${esc(e.Obs)}</div>` : ''}
+    ${linkVideo(e)}
     ${u ? `<div class="ult">Última vez (${br(u.data)}): ${esc(u.carga)} kg${u.reps ? ' × ' + esc(u.reps) : ''}</div>` : ''}
     ${series}
   </div>`;

@@ -1,5 +1,5 @@
 // Guarda a "casca" do app para abrir rápido. Os dados (API) sempre vêm da rede.
-const CACHE = 'rumo-7kg-v3';
+const CACHE = 'rumo-7kg-v4';
 const ARQUIVOS = ['./', 'index.html', 'styles.css', 'app.js', 'manifest.webmanifest',
   'icons/icon-192.png', 'icons/icon-512.png', 'icons/apple-touch-icon.png'];
 
