@@ -72,3 +72,6 @@
 
   .video { display: inline-block; margin: 8px 0 4px; padding: 6px 12px; border-radius: 999px; background: rgba(46,204,113,.15); color: var(--verde); font-size: 15px; font-weight: 600; text-decoration: none; }
   .item .video { margin-top: 6px; font-size: 13px; padding: 4px 10px; }
+  .kcal-total { margin-top: 10px; font-weight: 700; color: #ff9f43; font-size: 16px; }
+  .kcal-total span { font-weight: 400; color: var(--sub, #999); font-size: 13px; }
+  .kcal { display: inline-block; margin-left: 8px; color: #ff9f43; font-weight: 600; font-size: 15px; }

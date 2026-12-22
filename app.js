@@ -82,6 +82,79 @@ function render() {
   else if (st.aba === 'cardapio') renderCardapio();
 }
 
+
+/* ---------- estimativa de calorias ----------
+   Estimativa, não medida: usa o MET do exercício (Compêndio de Atividades Físicas),
+   o peso corporal, o tempo de cada série (≈4 s por repetição), o descanso e um
+   pequeno extra pelo trabalho de levantar a carga. Erro típico: ±30%. */
+function pesoCorporal() {
+  const v = parseFloat(String(lerCfg('rumo_peso')).replace(',', '.'));
+  return v > 30 ? v : 75;
+}
+async function atualizarPesoCorporal() {
+  try {
+    const p = await chamar('getPeso');
+    const ult = (p.semanas || []).filter(x => x.peso !== '' && x.peso != null).pop();
+    const kg = ult ? parseFloat(String(ult.peso).replace(',', '.')) : NaN;
+    if (kg > 30) { gravarCfg('rumo_peso', String(kg)); if (st.aba === 'treino' && st.dia) renderTreino(); }
+  } catch (e) {}
+}
+function num(t) {
+  const n = String(t || '').replace(',', '.').match(/\d+(\.\d+)?/g);
+  if (!n) return NaN;
+  return n.slice(0, 2).map(Number).reduce((a, b) => a + b, 0) / Math.min(n.length, 2);
+}
+function metCardio(nome) {
+  const n = nome.toLowerCase();
+  if (/hiit|tiro/.test(n)) return 7;
+  if (/escada/.test(n)) return 8;
+  if (/remo|el[ií]ptico/.test(n)) return 6.5;
+  if (/bike|bicicleta/.test(n)) return 6.8;
+  if (/inclinad/.test(n)) return 6;
+  if (/cont[ií]nuo|corrida/.test(n)) return 6.5;
+  if (/caminhada/.test(n)) return 3.8;
+  return 5;
+}
+function ehCardio(e) {
+  return /cardio|caminhada|bike|esteira|el[ií]ptico|remo\b|escada/i.test(e.Exercicio) && /min|tiro/i.test(e.Reps);
+}
+// kcal de UMA série feita (f = registro com Carga e Reps)
+function kcalSerie(e, f) {
+  const kg = pesoCorporal();
+  if (ehCardio(e)) {
+    let min = num(e.Reps);
+    if (/tiro/i.test(e.Reps)) min = min * 2; // 30 s forte + 90 s leve
+    return (metCardio(e.Exercicio) * kg * (min || 15)) / 60;
+  }
+  const reps = num(f && f.Reps) || num(e.Reps) || 10;
+  const seg = /\bs\b|seg|min/.test(String(e.Reps)) ? (/min/.test(e.Reps) ? num(e.Reps) * 60 : num(e.Reps)) * (/cada/.test(e.Reps) ? 2 : 1)
+                                                   : reps * 4 * (/cada|por perna|por lado/.test(e.Reps) ? 2 : 1);
+  const met = e.Series > 1 ? 6 : 3;            // musculação vigorosa / mobilidade e core
+  let kcal = met * kg * seg / 3600;
+  const carga = num(f && f.Carga);
+  if (carga > 0) kcal += carga * reps * 0.5 * 9.81 / 4184 / 0.25; // trabalho mecânico, 25% de eficiência
+  kcal += 1.8 * kg * (Number(e.Descanso) || 0) / 3600;            // descanso entre séries
+  return kcal;
+}
+function kcalExercicio(e) {
+  let t = 0;
+  for (let s = 1; s <= e.Series; s++) { const f = st.feitos[chave(e.Exercicio, s)]; if (f) t += kcalSerie(e, f); }
+  return t;
+}
+// atualiza só os números (sem redesenhar a tela, para não perder o campo que está sendo digitado)
+function atualizarKcal(id) {
+  const idx = Number(String(id).match(/^e(\d+)s/)[1]);
+  const e = st.dia.exercicios[idx];
+  const el = document.getElementById('kc' + idx);
+  if (el && e) { const k = kcalExercicio(e); el.textContent = k ? '🔥 ≈ ' + Math.round(k) + ' kcal' : ''; }
+  const tot = document.getElementById('kcalTotal');
+  if (tot) tot.firstChild.textContent = '🔥 ≈ ' + Math.round(kcalDia()) + ' kcal gastas no treino ';
+}
+function kcalDia() {
+  const d = st.dia;
+  return d.exercicios.reduce((a, e) => a + kcalExercicio(e), 0) + d.mobilidade.reduce((a, m) => a + kcalExercicio(m), 0);
+}
+
 /* ---------- aba Treino ---------- */
 function renderTreino() {
   const d = st.dia;
@@ -95,6 +168,8 @@ function renderTreino() {
         ${conf.DicaTreino ? `<div class="sub" style="margin-top:8px">${esc(conf.DicaTreino)}</div>` : ''}`;
   if (total) h += `<div class="barra"><div style="width:${Math.round(feitas / total * 100)}%"></div></div>
         <div class="sub">${feitas} de ${total} séries feitas</div>`;
+  const kTot = Math.round(kcalDia());
+  h += `<div class="kcal-total" id="kcalTotal">🔥 ≈ ${kTot} kcal gastas no treino <span>(estimativa para ${String(pesoCorporal()).replace('.', ',')} kg)</span></div>`;
 
   h += `<div class="card" style="margin-top:16px"><details>
           <summary><span class="nome">🧘 Mobilidade diária</span><span class="sub">${mobFeitos}/${d.mobilidade.length}</span></summary>
@@ -146,6 +221,7 @@ function cardExercicio(e, idx) {
     <div class="meta">${e.Series} × ${esc(e.Reps)}${e.Descanso ? ' · descanso ' + fmtSeg(e.Descanso) : ''}</div>
     ${e.Obs ? `<div class="obs">${esc(e.Obs)}</div>` : ''}
     ${linkVideo(e)}
+    ${(() => { const k = kcalExercicio(e); return `<span class="kcal" id="kc${idx}">${k ? '🔥 ≈ ' + Math.round(k) + ' kcal' : ''}</span>`; })()}
     ${u ? `<div class="ult">Última vez (${br(u.data)}): ${esc(u.carga)} kg${u.reps ? ' × ' + esc(u.reps) : ''}</div>` : ''}
     ${series}
   </div>`;
@@ -178,6 +254,7 @@ async function atualizar(exercicio, serie, treino, id) {
   const carga = document.getElementById(id + 'c').value.trim();
   const reps = document.getElementById(id + 'r').value.trim();
   st.feitos[k].Carga = carga; st.feitos[k].Reps = reps;
+  atualizarKcal(id);
   try { await chamar('salvarSerie', { serie: { iso: st.iso, treino, exercicio, serie, carga, reps, feito: true } }); }
   catch (e) { toast('Não salvou: ' + e.message); }
 }
@@ -291,7 +368,7 @@ async function salvarPeso() {
   if (!peso && !cint) return toast('Digite o peso ou a cintura.');
   if (peso && (isNaN(peso) || peso < 40 || peso > 200)) return toast('Peso inválido.');
   document.getElementById('app').classList.add('carregando');
-  try { st.peso = await chamar('registrarPeso', { iso: hojeLocal(), peso, cintura: cint }); renderPeso(); }
+  try { st.peso = await chamar('registrarPeso', { iso: hojeLocal(), peso, cintura: cint }); gravarCfg('rumo_peso', String(peso).replace(',', '.')); renderPeso(); }
   catch (e) { toast(e.message); }
   document.getElementById('app').classList.remove('carregando');
 }
@@ -326,4 +403,4 @@ async function salvarAjustes() {
 }
 
 if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {});
-if (cfg.api && cfg.token) carregarConfig().then(carregarDia); else trocarAba('ajustes');
+if (cfg.api && cfg.token) { carregarConfig().then(carregarDia); atualizarPesoCorporal(); } else trocarAba('ajustes');
